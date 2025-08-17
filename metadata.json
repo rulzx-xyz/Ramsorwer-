@@ -1,0 +1,7 @@
+{
+  "name": "Ransomware Simulator",
+  "description": "A realistic simulation of a ransomware attack screen for educational purposes, showcasing a system compromise with encrypted files, a countdown timer, and payment demands.",
+  "requestFramePermissions": [
+    "microphone"
+  ]
+}

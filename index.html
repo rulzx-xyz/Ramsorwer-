@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>//:FATAL_SYSTEM_ERROR:_CORE_DUMP</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Share Tech Mono', monospace;
+            background-color: #000;
+            overflow: hidden;
+        }
+
+        .hijacked-cursor {
+            cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="red" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 22h20L12 2zm0 12v4"></path><line x1="12" y1="10" x2="12" y2="10" stroke-width="4"></line></svg>') 12 12, crosshair;
+        }
+        
+        .scanline-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            pointer-events: none;
+            z-index: 9999;
+            background: linear-gradient(
+                to bottom,
+                rgba(0,0,0,0) 0%,
+                rgba(0,0,0,0) 98%,
+                rgba(255, 255, 255, 0.1) 99%,
+                rgba(0,0,0,0) 100%
+            );
+            background-size: 100% 4px;
+            animation: scanline 8s linear infinite;
+        }
+
+        @keyframes scanline {
+            0% { background-position: 0 0; }
+            100% { background-position: 0 100vh; }
+        }
+
+        @keyframes pulse {
+            from { opacity: 0.8; }
+            to { opacity: 1; }
+        }
+        
+        @keyframes bpm-pulse {
+            0% { transform: scale(1); text-shadow: 0 0 8px red; }
+            50% { transform: scale(1.1); text-shadow: 0 0 15px red; }
+            100% { transform: scale(1); text-shadow: 0 0 8px red; }
+        }
+
+        @keyframes breathing {
+            0% { transform: scale(1); box-shadow: 0 0 35px rgba(255, 0, 0, 0.6); }
+            50% { transform: scale(1.005); box-shadow: 0 0 50px rgba(255, 0, 0, 0.8); }
+            100% { transform: scale(1); box-shadow: 0 0 35px rgba(255, 0, 0, 0.6); }
+        }
+
+        @keyframes vignette-pulse {
+            0% { box-shadow: inset 0 0 100px 50px rgba(0,0,0,0.7); }
+            50% { box-shadow: inset 0 0 150px 75px rgba(0,0,0,0.9); }
+            100% { box-shadow: inset 0 0 100px 50px rgba(0,0,0,0.7); }
+        }
+        
+        @keyframes aggressive-glitch {
+            0% { transform: translate(0, 0) skew(0deg); opacity: 1; }
+            5% { transform: translate(5px, -5px) skew(1deg); opacity: 0.8; }
+            10% { transform: translate(-5px, 5px) skew(-1deg); opacity: 0.9; }
+            15% { transform: translate(0, 0) skew(0deg); opacity: 1; }
+            100% { transform: translate(0, 0) skew(0deg); opacity: 1; }
+        }
+
+        @keyframes glitch-effect {
+            0% { transform: translate(0); }
+            20% { transform: translate(-3px, 3px); }
+            40% { transform: translate(-3px, -3px); }
+            60% { transform: translate(3px, 3px); }
+            80% { transform: translate(3px, -3px); }
+            100% { transform: translate(0); }
+        }
+        
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
+
+        @keyframes flicker {
+            0%, 100% { opacity: 1; }
+            25% { opacity: 0.4; }
+            50% { opacity: 0.8; }
+            75% { opacity: 0.2; }
+        }
+
+        @keyframes ekg-line {
+            0% { stroke-dashoffset: 1000; }
+            100% { stroke-dashoffset: 0; }
+        }
+        
+        .shake-error {
+            animation: shake 0.82s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        .glitch {
+            position: relative;
+        }
+        
+        .glitch::before, .glitch::after {
+            content: attr(data-text);
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(2px);
+        }
+        
+        .glitch::before {
+            color: #0ff;
+            z-index: -1;
+            animation: glitch-effect 3s infinite;
+        }
+        
+        .glitch::after {
+            color: #f0f;
+            z-index: -2;
+            animation: glitch-effect 2s infinite reverse;
+        }
+        
+        /* Surveillance styles */
+        .surveillance-container {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 30;
+        }
+        .webcam-feed {
+            width: 200px;
+            height: 150px;
+            border: 2px solid #ff0000;
+            background: #111;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .webcam-feed::before { /* Static effect */
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 600'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='5' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+            opacity: 0.15;
+            animation: flicker 0.1s infinite;
+        }
+        
+        .webcam-silhouette {
+            position: absolute;
+            inset: 0;
+            background-color: red;
+            opacity: 0;
+            mask-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="black"><path d="M12 2C9.243 2 7 4.243 7 7s2.243 5 5 5 5-2.243 5-5-2.243-5-5-5zm0 9c-2.206 0-4-1.794-4-4s1.794-4 4-4 4 1.794 4 4-1.794 4-4 4zm0 2c-3.309 0-6 2.691-6 6v1h12v-1c0-3.309-2.691-6-6-6z"/></svg>');
+            mask-size: 80%;
+            mask-repeat: no-repeat;
+            mask-position: center;
+            transform: scale(1.5);
+            filter: blur(10px);
+        }
+
+        .webcam-rec {
+            position: absolute;
+            bottom: 5px;
+            left: 5px;
+            font-size: 14px;
+            color: red;
+            text-shadow: 0 0 5px red;
+            animation: pulse 1s infinite;
+        }
+        
+        .audio-visualizer {
+            width: 200px;
+            height: 80px;
+            border: 2px solid #ff0000;
+            background: #111;
+            padding: 5px;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .biometric-monitor {
+            width: 200px;
+            height: 100px;
+            border: 2px solid #ff0000;
+            background: #111;
+            padding: 5px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .biometric-monitor .ekg-line {
+            stroke-dasharray: 1000;
+            animation: ekg-line 2s linear infinite;
+        }
+
+        /* Modal Styles */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+        }
+        
+        /* Fake OS Alert Modal */
+        .os-alert {
+            background-color: #f0f0f0;
+            border: 1px solid #ccc;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+            width: 400px;
+            font-family: 'Arial', sans-serif;
+            color: #000;
+        }
+        .os-alert-titlebar {
+            background-color: #d10000;
+            color: white;
+            padding: 5px 10px;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .os-alert-content {
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .os-alert-icon {
+            font-size: 40px;
+            color: #d10000;
+        }
+        .os-alert-footer {
+            padding: 10px;
+            text-align: center;
+            background-color: #f0f0f0;
+        }
+        .os-alert-button {
+            padding: 5px 20px;
+            border: 1px solid #999;
+            background-color: #e1e1e1;
+        }
+
+        /* File Preview Modal */
+        .file-preview {
+            width: 600px;
+            height: 400px;
+            background: #0a0a0a;
+            border: 2px solid red;
+            color: #0f0;
+            font-family: 'Share Tech Mono', monospace;
+            display: flex;
+            flex-direction: column;
+        }
+        .file-preview-title {
+            padding: 8px;
+            background: red;
+            color: black;
+            font-weight: bold;
+            text-align: center;
+        }
+        .file-preview-content {
+            padding: 15px;
+            overflow-y: auto;
+            flex-grow: 1;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        .corrupted-text {
+            filter: blur(0.5px);
+            text-shadow: 0 0 5px #f0f, 0 0 10px #0ff;
+        }
+        
+        /* Toast Notifications */
+        .toast-container {
+            position: fixed;
+            bottom: calc(12rem + 10px); /* Positioned above the terminal */
+            right: 20px;
+            z-index: 1500;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .toast {
+            background-color: #ffcc00; /* OS Warning yellow */
+            color: #000;
+            padding: 12px 18px;
+            border: 2px solid #000;
+            box-shadow: 5px 5px 0px #000;
+            font-family: 'Arial', sans-serif;
+            font-size: 14px;
+            width: 350px;
+            animation: toast-in 0.5s ease, toast-out 0.5s ease 4.5s forwards;
+        }
+
+        @keyframes toast-in {
+            from { transform: translateX(120%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        @keyframes toast-out {
+            from { transform: translateX(0); opacity: 1; }
+            to { transform: translateX(120%); opacity: 0; }
+        }
+
+        /* Image Spam Overlay */
+        .image-spam-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(50, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            pointer-events: none;
+            animation: spam-flash 0.5s ease-in-out;
+            backdrop-filter: blur(2px);
+        }
+
+        .image-spam-overlay img {
+            max-width: 60%;
+            max-height: 60%;
+            object-fit: contain;
+            filter: grayscale(1) contrast(1.8) brightness(0.7);
+            border: 4px solid red;
+            box-shadow: 0 0 50px red;
+        }
+
+        .image-spam-overlay .spam-text {
+            position: absolute;
+            bottom: 25%;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 3rem;
+            color: white;
+            background-color: red;
+            padding: 5px 20px;
+            font-weight: bold;
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        @keyframes spam-flash {
+            0% { opacity: 0; transform: scale(0.8); }
+            20% { opacity: 1; transform: scale(1.05); }
+            80% { opacity: 1; transform: scale(1); }
+            100% { opacity: 0; transform: scale(0.9); }
+        }
+        
+        /* Corner Spam Styles */
+        .corner-spam {
+            position: fixed;
+            z-index: 2500;
+            width: 250px;
+            height: auto;
+            border: 3px solid red;
+            box-shadow: 0 0 25px rgba(255, 0, 0, 0.8);
+            animation: corner-flash 0.2s ease-in-out;
+            filter: saturate(2) contrast(1.5);
+        }
+
+        .corner-spam.top-right {
+            top: 20px;
+            right: 20px;
+        }
+
+        .corner-spam.bottom-left {
+            bottom: calc(12rem + 20px);
+            left: 20px;
+        }
+
+        @keyframes corner-flash {
+            0% { opacity: 0; transform: scale(0.5) rotate(-10deg); }
+            50% { opacity: 1; transform: scale(1.05) rotate(5deg); }
+            100% { opacity: 0; transform: scale(0.8) rotate(-10deg); }
+        }
+    </style>
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://esm.sh/react@^19.1.1",
+    "react-dom/": "https://esm.sh/react-dom@^19.1.1/",
+    "react/": "https://esm.sh/react@^19.1.1/",
+    "@google/genai": "https://esm.sh/@google/genai"
+  }
+}
+</script>
+<link rel="stylesheet" href="/index.css">
+</head>
+<body>
+    <div id="root"></div>
+    <audio id="background-audio" loop src="https://files.catbox.moe/pecqc8.mp3"></audio>
+    <div class="scanline-overlay"></div>
+<script type="module" src="/index.tsx"></script>
+</body>
+</html>
